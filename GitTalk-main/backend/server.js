@@ -30,7 +30,7 @@ app.use(cookieParser());
 const frontendDistPath = path.join(__dirname, "../Frontend/dist");
 app.use(express.static(frontendDistPath));
 
-mongoose.connect(process.env.MONGO_URI)
+mongoose.connect(process.env.MONGODB_ATLAS_URI)
   .then(() => console.log("MongoDB connected"))
   .catch(err => console.error(err));
 
