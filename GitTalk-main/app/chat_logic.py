@@ -1,4 +1,5 @@
 import os
+from time import perf_counter
 from datetime import datetime
 from dotenv import load_dotenv
 from langchain_google_genai import GoogleGenerativeAIEmbeddings
@@ -20,20 +21,26 @@ collection_name = "code_chunks"
 
 
 def get_chatbot_response(user_query, target_repo_id):
+    total_started = perf_counter()
+    refresh_seconds = 0.0
+    retrieval_seconds = 0.0
+    generation_seconds = 0.0
+
     try:
+        stage_started = perf_counter()
         refresh_repo_timestamp(
             target_repo_id,
             connection_string,
             database_name,
             collection_name
         )
-        print("repo timestamp refreshed")
+        refresh_seconds = perf_counter() - stage_started
+
         vector_store = initialize_vector_store(
             collection_name,
             connection_string,
             database_name
         )
-        print("vector store initialized")
 
         retriever = vector_store.as_retriever(
             search_type="similarity",
@@ -43,7 +50,20 @@ def get_chatbot_response(user_query, target_repo_id):
             }
         )
         
+        stage_started = perf_counter()
         docs = retriever.invoke(user_query)
+        retrieval_seconds = perf_counter() - stage_started
+
+        if not docs:
+            print(
+                f"Chat timings: refresh={refresh_seconds:.2f}s, "
+                f"retrieval={retrieval_seconds:.2f}s, "
+                f"generation=skipped, total={perf_counter() - total_started:.2f}s"
+            )
+            return (
+                "I couldn't find indexed code for this repository. Please re-ingest it and check that the Atlas Vector Search index is ready.",
+                []
+            )
         
         
         context_text = "\n\n".join(doc.page_content for doc in docs)
@@ -57,15 +77,28 @@ def get_chatbot_response(user_query, target_repo_id):
         # Extract unique sources
         sources = {doc.metadata.get("file_path", "Unknown File") for doc in docs}
         
+        stage_started = perf_counter()
         response = llm.invoke(prompt)
+        generation_seconds = perf_counter() - stage_started
         content = response.content
         if isinstance(content, list):
             content = "".join([block.get("text", "") if isinstance(block, dict) else str(block) for block in content])
         elif not isinstance(content, str):
             content = str(content)
+
+        print(
+            f"Chat timings: refresh={refresh_seconds:.2f}s, "
+            f"retrieval={retrieval_seconds:.2f}s, "
+            f"generation={generation_seconds:.2f}s, "
+            f"total={perf_counter() - total_started:.2f}s"
+        )
             
         return content, list(sources)
 
     except Exception as e:
-        print(f"Error: {e}")
-        return "Sorry, I encountered an error.", []
+        print(
+            f"Chat failed after {perf_counter() - total_started:.2f}s "
+            f"(refresh={refresh_seconds:.2f}s, retrieval={retrieval_seconds:.2f}s, "
+            f"generation={generation_seconds:.2f}s): {e}"
+        )
+        raise

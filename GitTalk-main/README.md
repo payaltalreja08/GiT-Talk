@@ -48,23 +48,17 @@ The Python service clones the selected branch, loads supported files, splits the
    ```
 
    URL-encode special characters in the username or password.
-4. The application can create the database and collections when it first writes data. The MongoDB **Vector Search index is not created by the application**: create an Atlas Vector Search index named `autoembed_index` on `github_explorer.code_chunks`, configured for the embedding vectors and repository filter used by the app.
+4. The application can create the database and collections when it first writes data. The MongoDB **Vector Search index is not created by the application**: create an Atlas Vector Search index named `autoembed_index` on `github_explorer.code_chunks`, with vector path `embedding` and a filter field named `repo_id`. LangChain stores document metadata fields, including `repo_id`, at the top level of each MongoDB document.
 
 ## Environment variables
 
-For local development, create these files. Use the same MongoDB URI value in both services, under the same variable name.
+Create a single `.env` file in the project root (`GitTalk-main/.env`). Both the Node backend and Python service load settings from this file.
 
-### `app/.env`
+### `GitTalk-main/.env`
 
 ```dotenv
 MONGODB_ATLAS_URI=mongodb+srv://<USERNAME>:<PASSWORD>@<CLUSTER-HOST>/github_explorer?retryWrites=true&w=majority
 GOOGLE_API_KEY=<YOUR_GOOGLE_AI_API_KEY>
-```
-
-### `backend/.env`
-
-```dotenv
-MONGODB_ATLAS_URI=mongodb+srv://<USERNAME>:<PASSWORD>@<CLUSTER-HOST>/github_explorer?retryWrites=true&w=majority
 JWT_SECRET=<A_LONG_RANDOM_SECRET>
 PORT=5001
 NODE_ENV=development
@@ -137,7 +131,7 @@ Register or log in, submit a public GitHub repository URL and branch, then open 
 
 ## Run with Docker
 
-For Docker, create a root `.env` file containing the same variables from `app/.env` and `backend/.env` (only one `MONGODB_ATLAS_URI` entry is needed). Then run from the project root:
+For Docker, use the same root `.env` file, then run from the project root:
 
 ```powershell
 docker build -t gittalk-ai .

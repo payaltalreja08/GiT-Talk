@@ -22,7 +22,10 @@ const saveMessage = async (req, res) => {
       botAnswer = response.data.answer;
       botSources = response.data.sources || [];
     } catch (aiError) {
-      console.error("AI Service Error:", aiError.message);
+      console.error(
+        "AI Service Error:",
+        aiError.response ? aiError.response.data : aiError.message
+      );
       botAnswer = "Error connecting to AI service. Please ensure Python server is running.";
     }
 

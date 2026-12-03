@@ -30,8 +30,7 @@ def setup_ttl_index(connection_string, database_name, collection_name):
     """
     collection = get_collection(connection_string, database_name, collection_name)
     
-    # CRITICAL: We index "metadata.created_at" because that's where we store the time
-    collection.create_index("metadata.created_at", expireAfterSeconds=172800)
+    collection.create_index("created_at", expireAfterSeconds=172800)
     print("TTL Index verified: Data will auto-delete after 48 hours of inactivity.")
 
 
@@ -45,8 +44,8 @@ def refresh_repo_timestamp(repo_id,connection_string, database_name, collection_
         
         # Update ALL documents for this repo with the NEW time
         collection.update_many(
-            {"repo_id": repo_id}, 
-            {"$set": {"metadata.created_at": datetime.utcnow()}} 
+            {"repo_id": repo_id},
+            {"$set": {"created_at": datetime.utcnow()}}
         )
     except Exception as e:
         print(f"Failed to refresh timestamp: {e}")
@@ -86,5 +85,5 @@ def create_embeddings_and_store(chunks, connection_string, database_name, collec
 
     except Exception as e:
         print(f" Error in Embedding: {e}")
-        return None
+        raise
     
